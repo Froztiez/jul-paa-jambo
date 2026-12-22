@@ -16,7 +16,7 @@
 <header>
 <a class="logo" href="#top" aria-label="Jambo Feriepark"><span>★ ★ ★ ★ ★</span>JAMBO<small>FERIEPARK</small></a>
 <nav><a class="gold" href="#book">Book online</a><a href="#ophold">Juleophold</a><a href="#program">Oplevelser</a><a href="#faciliteter">Faciliteter</a><a href="#pris">Priser</a></nav>
-<div class="tools"><span class="flag" aria-label="Dansk"></span><button id="menu" aria-label="Menu" aria-expanded="false"> <i></i><i></i><i></i></button></div>
+<div class="tools"><span class="flag" aria-label="Dansk"></span><button id="menu" aria-controls="links" aria-label="Menu" aria-expanded="false"> <i></i><i></i><i></i></button></div>
 <div id="links" hidden><a href="#book">Book online</a><a href="#ophold">Juleophold</a><a href="#program">Oplevelser</a><a href="#faciliteter">Faciliteter</a><a href="#pris">Priser</a><a href="#anmeldelser">Gæsteanmeldelser</a></div>
 </header>
 <main>
@@ -147,6 +147,21 @@ reducedMotion.onchange = () => { if (reducedMotion.matches) rotate(false); };
 showSlide(0);
 rotate(!reducedMotion.matches);
 controls.hidden = false;
+const gallery = controls.parentElement;
+let start;
+gallery.onpointerdown = e => {
+ start = e.isPrimary && !e.target.closest('button') ? e : null;
+};
+gallery.onpointerup = e => {
+ if (start?.pointerId !== e.pointerId) return;
+ const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+ start = null;
+ if (Math.abs(dx) > Math.max(45, Math.abs(dy))) {
+  rotate(false);
+  showSlide((current - Math.sign(dx) + slides.length) % slides.length);
+ }
+};
+gallery.onpointercancel = () => { start = null; };
 const menu = find('menu'), links = find('links'), result = find('result');
 function toggle(open) {
  links.hidden = !open;
@@ -157,7 +172,15 @@ document.addEventListener('click', e => {
  if (!menu.contains(e.target)) toggle(false);
  if (e.target.closest('a')?.hash === '#pris') find('pris').open = true;
 });
-document.addEventListener('keydown', e => { if(e.key==='Escape') toggle(false) });
+document.addEventListener('keydown', e => {
+ if (e.key === 'Escape' && !links.hidden) {
+  toggle(false);
+  menu.focus();
+ }
+});
+document.addEventListener('focusin', e => {
+ if (!links.contains(e.target) && e.target !== menu) toggle(false);
+});
 function card() {
  result.showModal();
  result.scrollTop = 0;
